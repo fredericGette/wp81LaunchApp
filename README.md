@@ -45,7 +45,7 @@ From an SSH session (the SSH server runs as LocalSystem), `CoCreateInstance` fai
 
 ## Deployment
 
-- [Install an SSH server](https://github.com/fredericGette/wp81Sshd) or a [telnet server](https://github.com/fredericGette/wp81documentation/tree/main/telnetOverUsb#readme) on the phone.
+- [Install an SSH server on the phone](https://github.com/fredericGette/wp81sshd).
 - Copy `wp81LaunchApp.exe` (root of this folder) to the phone, for example:
   ```
   scp wp81LaunchApp.exe user@<phone-ip>:C:/Data/Users/Public/wp81LaunchApp.exe
