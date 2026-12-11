@@ -45,7 +45,22 @@ HRESULT CreateAppxExecutionObject(REFCLSID clsid, REFIID iid, void** object)
     return hr;
 }
 
+// Version "a.b.c.d" of a package folder name "<name>_<version>_...", as one comparable number (16 bits per part).
+static unsigned long long FolderVersion(const wchar_t* folder)
+{
+    const wchar_t* p = wcschr(folder, L'_');
+    unsigned long long version = 0;
+    for (int i = 0; i < 4 && p != nullptr; i++)
+    {
+        version = (version << 16) | (wcstoul(p + 1, nullptr, 10) & 0xFFFF);
+        p = wcschr(p + 1, i < 3 ? L'.' : L'_');
+    }
+    return version;
+}
+
 // Fallback: find the package folder "<name>_<version>_<arch>_<resourceId>_<publisherHash>" of a package family "<name>_<publisherHash>".
+// Every installed version of a package leaves its folder (TH.exe updates don't remove the previous ones): the installed
+// package is the one with the highest version. Suspend/Terminate on an older name do nothing.
 static bool FindPackageFolder(const std::wstring& familyName, std::wstring& packageFullName)
 {
     size_t underscore = familyName.rfind(L'_');
@@ -56,6 +71,8 @@ static bool FindPackageFolder(const std::wstring& familyName, std::wstring& pack
     std::wstring name = familyName.substr(0, underscore);
     std::wstring publisherHash = familyName.substr(underscore + 1);
 
+    bool found = false;
+    unsigned long long bestVersion = 0;
     const wchar_t* roots[] = { L"C:\\Data\\Programs\\WindowsApps\\", L"C:\\Data\\SharedData\\PhoneTools\\" };
     for (const wchar_t* root : roots)
     {
@@ -66,17 +83,18 @@ static bool FindPackageFolder(const std::wstring& familyName, std::wstring& pack
         {
             do
             {
-                if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                unsigned long long version = FolderVersion(data.cFileName);
+                if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && (!found || version > bestVersion))
                 {
                     packageFullName = data.cFileName;
-                    FindClose(find);
-                    return true;
+                    bestVersion = version;
+                    found = true;
                 }
             } while (FindNextFileW(find, &data));
             FindClose(find);
         }
     }
-    return false;
+    return found;
 }
 
 HRESULT ResolvePackageFullName(const wchar_t* aumidOrFullName, std::wstring& packageFullName)

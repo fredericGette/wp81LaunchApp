@@ -41,7 +41,7 @@ Both COM classes used are implemented by `C:\Windows\System32\AppXExecutionClien
 
 From an SSH session (the SSH server runs as LocalSystem), `CoCreateInstance` fails with `0x80040154` (class not registered), although both classes are registered in `HKLM\Software\Classes\CLSID`. In that case, the tool loads `AppXExecutionClient.dll` itself and creates the objects through its `DllGetClassObject`.
 
-`IPackageDebugSettings` needs the package full name. The AUMID is converted with `ParseApplicationUserModelId` and `FindPackagesByPackageFamily`, loaded at runtime from `api-ms-win-appmodel-runtime-l1-1-1.dll` (no import library in the Windows Phone SDK). If that fails, the tool looks for the package folder in `C:\Data\Programs\WindowsApps\` and `C:\Data\SharedData\PhoneTools\`.
+`IPackageDebugSettings` needs the package full name. The AUMID is converted with `ParseApplicationUserModelId` and `FindPackagesByPackageFamily`, loaded at runtime from `api-ms-win-appmodel-runtime-l1-1-1.dll` (no import library in the Windows Phone SDK). If that fails, the tool looks for the package folder in `C:\Data\Programs\WindowsApps\` and `C:\Data\SharedData\PhoneTools\`. Every installed version of a package keeps its folder there (an update with `TH.exe` doesn't remove the previous one), so the tool takes the folder with the **highest version**: `Suspend` and `TerminateAllProcesses` on the name of an older version do nothing.
 
 ## Deployment
 
